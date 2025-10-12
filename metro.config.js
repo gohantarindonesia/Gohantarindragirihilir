@@ -1,8 +1,7 @@
+// metro.config.js
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-// Tambahkan konfigurasi khusus Anda di sini jika perlu
-// config.resolver.assetExts.push(...);
-
+// Hanya tambahkan konfigurasi di sini jika Anda benar-benar membutuhkannya
 module.exports = config;

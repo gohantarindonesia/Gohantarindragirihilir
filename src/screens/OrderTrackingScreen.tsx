@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
-import MapView, { Marker, LatLng } from 'react-native-maps';
+import { View, StyleSheet, TouchableOpacity, Text, Easing, Image } from 'react-native';
+import MapView, { Marker, Polyline, LatLng, AnimatedRegion } from 'react-native-maps';
 import { useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import polyline from '@mapbox/polyline';
 
 import DriverInfo from '../../components/order/DriverInfo';
 import StatusSteps from '../../components/order/StatusSteps';
 import BottomBar from '../../components/order/BottomBar';
-import { useFoodNavigation, FoodStackParamList } from '../../navigation/FoodStack'; 
-import { Colors } from '../../constants/theme'; 
+import { useFoodNavigation, FoodStackParamList } from '../../navigation/FoodStack';
+import { Colors } from '../../constants/theme';
+
+const GOOGLE_MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY';
 
 const userLocation: LatLng = { latitude: -6.2088, longitude: 106.8456 };
 const initialDriverLocation: LatLng = { latitude: -6.1800, longitude: 106.8550 };
@@ -20,23 +23,70 @@ const OrderTrackingScreen = () => {
   const route = useRoute<OrderTrackingScreenRouteProp>();
   const { orderId } = route.params;
 
-  const [driverLocation, setDriverLocation] = useState(initialDriverLocation);
+  const [driverCoords, setDriverCoords] = useState(initialDriverLocation);
+  const [routeCoordinates, setRouteCoordinates] = useState<LatLng[]>([]);
   const [currentStatus, setCurrentStatus] = useState<'Diterima' | 'Disiapkan' | 'Diantar' | 'Selesai'>('Diantar');
   const mapRef = useRef<MapView>(null);
 
+  const driverAnimatedMarker = useRef(
+    new AnimatedRegion({
+      ...initialDriverLocation,
+      latitudeDelta: 0,
+      longitudeDelta: 0,
+    })
+  ).current;
+
   useEffect(() => {
     const interval = setInterval(() => {
-      setDriverLocation(prev => ({ latitude: prev.latitude + 0.0005, longitude: prev.longitude - 0.0005 }));
-    }, 2000);
+      setDriverCoords(prevCoords => ({
+        latitude: prevCoords.latitude + 0.0005,
+        longitude: prevCoords.longitude - 0.0005,
+      }));
+    }, 3000);
     return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
-    mapRef.current?.fitToCoordinates([userLocation, driverLocation], {
-      edgePadding: { top: 50, right: 50, bottom: 350, left: 50 },
-      animated: true,
-    });
-  }, [driverLocation]);
+    driverAnimatedMarker.timing({
+      ...driverCoords,
+      duration: 2800,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    }).start();
+  }, [driverCoords, driverAnimatedMarker]);
+  
+  useEffect(() => {
+    const getDirections = async (start: LatLng, end: LatLng) => {
+      if (GOOGLE_MAPS_API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY') {
+        console.warn("Harap ganti 'YOUR_GOOGLE_MAPS_API_KEY' dengan kunci API Google Maps Anda.");
+        return;
+      }
+      try {
+        const response = await fetch(
+          `https://maps.googleapis.com/maps/api/directions/json?origin=${start.latitude},${start.longitude}&destination=${end.latitude},${end.longitude}&key=${GOOGLE_MAPS_API_KEY}`
+        );
+        const json = await response.json();
+        if (json.routes.length > 0) {
+          const points = polyline.decode(json.routes[0].overview_polyline.points);
+          const coords = points.map(point => ({ latitude: point[0], longitude: point[1] }));
+          setRouteCoordinates(coords);
+        }
+      } catch (error) {
+        console.error("Gagal mengambil data rute:", error);
+      }
+    };
+
+    getDirections(driverCoords, userLocation);
+  }, [driverCoords]);
+
+  useEffect(() => {
+    if (routeCoordinates.length > 1) {
+      mapRef.current?.fitToCoordinates(routeCoordinates, {
+        edgePadding: { top: 50, right: 50, bottom: 350, left: 50 },
+        animated: true,
+      });
+    }
+  }, [routeCoordinates]);
 
   const handleChatPress = () => {
     navigation.navigate('Chat', { orderId });
@@ -45,8 +95,21 @@ const OrderTrackingScreen = () => {
   return (
     <View style={styles.container}>
       <MapView ref={mapRef} style={styles.map} initialRegion={{ ...userLocation, latitudeDelta: 0.0922, longitudeDelta: 0.0421 }}>
-        <Marker coordinate={userLocation} title="Lokasi Anda" pinColor="blue" />
-        <Marker coordinate={driverLocation} title="Driver" />
+        {routeCoordinates.length > 0 && (
+          <>
+            <Polyline coordinates={routeCoordinates} strokeColor={Colors.primary} strokeWidth={4} />
+            <Marker coordinate={userLocation} title="Lokasi Anda" pinColor="blue" />
+            <Marker.Animated 
+              coordinate={driverAnimatedMarker} 
+              title="Driver"
+            >
+              <Image
+                source={require('../../assets/images/icon.png')} // Menggunakan gambar dari aset
+                style={styles.markerIcon}
+              />
+            </Marker.Animated>
+          </>
+        )}
       </MapView>
 
       <View style={styles.statusCard}>
@@ -99,6 +162,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     marginTop: 2,
+  },
+  markerIcon: {
+    width: 40,
+    height: 40,
+    resizeMode: 'contain',
   },
 });
 

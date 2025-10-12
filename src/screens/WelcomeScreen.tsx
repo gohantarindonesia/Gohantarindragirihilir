@@ -26,9 +26,9 @@ const WelcomeScreen = () => {
             style={styles.logo}
             resizeMode="contain"
           />
-          <Text style={styles.title}>Selamat Datang di Gojek</Text>
+          <Text style={styles.title}>Selamat Datang di GoHantar</Text>
           <Text style={styles.subtitle}>
-            Solusi untuk semua kebutuhan harian Anda. Dari transportasi, pengiriman makanan, hingga pembayaran.
+            Solusi lengkap untuk transportasi, pengiriman, dan pemesanan di ujung jari Anda.
           </Text>
         </View>
 
