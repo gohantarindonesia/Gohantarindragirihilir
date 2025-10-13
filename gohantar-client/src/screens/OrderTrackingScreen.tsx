@@ -1,121 +1,138 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
-import MapView, { Marker, LatLng } from 'react-native-maps';
-import socketService from '../services/socketService'; // Import service kita
+import { View, StyleSheet, SafeAreaView, Text } from 'react-native';
+import MapView, { Marker, LatLng, Polyline } from 'react-native-maps';
+import { Card, Avatar, Title, Paragraph, Chip } from 'react-native-paper';
+import socketService from '../services/socketService';
+import { theme } from '../core/theme'; // Import tema
 
-// Asumsikan kita mendapatkan detail pesanan (termasuk origin dan destination) dari route params
-// atau dari state management library seperti Redux/Zustand.
-const MOCK_ORDER_DETAILS = {
-  id: 'order-123',
-  origin: { latitude: -6.2088, longitude: 106.8456 },      // Jakarta
-  destination: { latitude: -6.9175, longitude: 107.6191 }, // Bandung
-  pickupLocation: 'Istana Merdeka',
-  dropoffLocation: 'Gedung Sate',
-};
-
-// Props untuk screen, biasanya dari React Navigation
+// Props untuk screen dari React Navigation
 type OrderTrackingScreenProps = {
   route: {
     params: {
-      orderId: string;
+      order: any; // Data pesanan dari layar sebelumnya
     };
   };
 };
 
 const OrderTrackingScreen: React.FC<OrderTrackingScreenProps> = ({ route }) => {
-  // Ambil orderId dari parameter navigasi
-  const { orderId } = route.params;
+  const { order } = route.params;
 
-  // State untuk menyimpan koordinat driver. Default ke titik origin.
-  const [driverCoords, setDriverCoords] = useState<LatLng>(MOCK_ORDER_DETAILS.origin);
-  
-  // Ref untuk Marker dan Map
-  const markerRef = useRef<Marker>(null);
+  // Titik awal dan akhir dari data pesanan
+  const origin: LatLng = { latitude: order.origin.lat, longitude: order.origin.lon };
+  const destination: LatLng = { latitude: order.destination.lat, longitude: order.destination.lon };
+
+  // State untuk menyimpan posisi driver
+  const [driverCoords, setDriverCoords] = useState<LatLng>(origin);
+  const [orderStatus, setOrderStatus] = useState('Menuju Lokasi Jemput');
+
+  const markerRef = useRef<any>(null);
   const mapRef = useRef<MapView>(null);
 
-  // Efek untuk menangani logika Socket.IO
   useEffect(() => {
-    // 1. Hubungkan ke server
-    console.log('Connecting to Socket.IO server...');
+    // Fokuskan peta agar menampilkan origin dan destination
+    mapRef.current?.fitToCoordinates([origin, destination], {
+      edgePadding: { top: 50, right: 50, bottom: 200, left: 50 },
+      animated: true,
+    });
+
+    // Logika Socket.IO
     socketService.connect();
+    socketService.joinOrderRoom(order.id);
 
-    // 2. Bergabung ke room pesanan yang spesifik
-    console.log(`Joining room for order: ${orderId}`);
-    socketService.joinOrderRoom(orderId);
-
-    // 3. Daftarkan listener untuk menerima update lokasi
     const handleLocationUpdate = (newLocation: { lat: number, lng: number }) => {
       const newCoords = { latitude: newLocation.lat, longitude: newLocation.lng };
-      console.log('Driver location updated:', newCoords);
-      
-      // Update state, yang akan memicu re-render
       setDriverCoords(newCoords);
-
-      // Animasikan marker ke posisi baru
+      // Animasikan marker untuk pergerakan mulus
       markerRef.current?.animateMarkerToCoordinate(newCoords, 1500);
     };
 
     socketService.onLocationUpdate(handleLocationUpdate);
 
-    // 4. Fungsi cleanup yang akan dijalankan saat komponen di-unmount
+    // Cleanup saat komponen unmount
     return () => {
-      console.log('Cleaning up socket connection...');
-      socketService.leaveOrderRoom(orderId);
-      socketService.offLocationUpdate(); // Hapus listener spesifik ini
+      socketService.leaveOrderRoom(order.id);
+      socketService.offLocationUpdate();
       socketService.disconnect();
     };
-  }, [orderId]); // Efek ini hanya berjalan sekali saat orderId berubah
+  }, [order.id, origin, destination]);
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <MapView
         ref={mapRef}
         style={styles.map}
         initialRegion={{
-          ...MOCK_ORDER_DETAILS.origin,
+          ...origin,
           latitudeDelta: 0.0922,
           longitudeDelta: 0.0421,
         }}
       >
-        {/* Marker untuk Titik Jemput (Origin) */}
-        <Marker 
-          coordinate={MOCK_ORDER_DETAILS.origin}
-          title="Titik Jemput"
-          description={MOCK_ORDER_DETAILS.pickupLocation}
-          pinColor="green"
+        {/* Rute dari origin ke destination */}
+        <Polyline
+          coordinates={[origin, destination]}
+          strokeColor={theme.colors.primary} 
+          strokeWidth={4}
         />
         
-        {/* Marker untuk Titik Antar (Destination) */}
-        <Marker
-          coordinate={MOCK_ORDER_DETAILS.destination}
-          title="Tujuan"
-          description={MOCK_ORDER_DETAILS.dropoffLocation}
-          pinColor="red"
-        />
+        <Marker coordinate={origin} title="Titik Jemput" pinColor={theme.colors.secondary} />
+        <Marker coordinate={destination} title="Tujuan" pinColor="red" />
 
-        {/* Marker untuk Driver (yang akan bergerak) */}
+        {/* Marker Driver yang bergerak */}
         {driverCoords && (
           <Marker.Animated
             ref={markerRef}
             coordinate={driverCoords}
             title="Driver"
-            pinColor="blue"
-            // Anda bisa menggunakan gambar custom di sini
-            // image={require('../assets/car_icon.png')}
-          />
+          >
+             {/* Menggunakan Avatar sebagai ikon driver */}
+            <Avatar.Icon size={40} icon="car" style={{ backgroundColor: theme.colors.primary }} />
+          </Marker.Animated>
         )}
       </MapView>
-    </View>
+
+      {/* Panel Informasi di Bawah */}
+      <Card style={styles.infoCard}>
+        <Card.Content>
+          <View style={styles.headerContainer}>
+            <Avatar.Icon size={50} icon="account" />
+            <View style={styles.headerText}>
+              {/* Menggunakan nama buddy dari data order */}
+              <Title>{order.buddy?.name || 'Driver GoHantar'}</Title>
+              <Paragraph>No. Polisi: B 1234 XYZ</Paragraph>
+            </View>
+            <Chip icon="information" selectedColor={theme.colors.primary}>{orderStatus}</Chip>
+          </View>
+        </Card.Content>
+      </Card>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#fff',
   },
   map: {
     ...StyleSheet.absoluteFillObject,
+  },
+  infoCard: {
+    position: 'absolute',
+    bottom: 20,
+    left: 10,
+    right: 10,
+    borderRadius: 15,
+    elevation: 8,
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerText: {
+    flex: 1,
+    marginLeft: 10,
   },
 });
 

@@ -1,5 +1,5 @@
 // src/store/orderSlice.ts
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { ordersApi } from '../api/ordersApi';
 
 // Definisikan tipe untuk state dan item pesanan
@@ -23,7 +23,7 @@ const initialState: OrderState = {
 
 // --- ASYNC THUNKS ---
 
-export const fetchOrders = createAsyncThunk(
+export const fetchOrders = createAsyncThunk<Order[]>(
   'orders/fetchOrders',
   async (_, { rejectWithValue }) => {
     try {
@@ -35,7 +35,7 @@ export const fetchOrders = createAsyncThunk(
   }
 );
 
-export const createOrder = createAsyncThunk(
+export const createOrder = createAsyncThunk<Order, any>(
   'orders/createOrder',
   async (orderData: any, { rejectWithValue }) => {
     try {
@@ -60,7 +60,7 @@ const orderSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(fetchOrders.fulfilled, (state, action) => {
+      .addCase(fetchOrders.fulfilled, (state, action: PayloadAction<Order[]>) => {
         state.loading = false;
         state.orders = action.payload;
       })
@@ -73,7 +73,7 @@ const orderSlice = createSlice({
         state.loading = true; // Atau bisa juga menggunakan status loading yang terpisah
         state.error = null;
       })
-      .addCase(createOrder.fulfilled, (state, action) => {
+      .addCase(createOrder.fulfilled, (state, action: PayloadAction<Order>) => {
         state.loading = false;
         state.orders.push(action.payload); // Tambahkan pesanan baru ke state
       })

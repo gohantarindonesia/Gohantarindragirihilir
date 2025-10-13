@@ -7,9 +7,12 @@ const apiClient = axios.create({
 });
 
 // Interceptor untuk menambahkan JWT ke setiap request
-apiClient.interceptors.request.use(async (config) => {
+apiClient.interceptors.request.use(async (config: any) => {
   const token = await getToken(); // Fungsi untuk mendapatkan token
   if (token) {
+    if (!config.headers) {
+      config.headers = {};
+    }
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

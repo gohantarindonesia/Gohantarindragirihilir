@@ -1,38 +1,47 @@
+
 import { Request, Response } from 'express';
-import { OrderService } from '../services/order.service';
+// Kita perlu cara untuk mengakses data buddy. Untuk saat ini, kita impor langsung.
+// Di aplikasi nyata, ini akan berasal dari database.
+import { availableBuddies } from '../server'; 
 
-// Definisikan tipe kustom untuk memperluas objek Request Express
-interface AuthenticatedRequest extends Request {
-  user?: { // Jadikan user opsional jika middleware tidak selalu menambahkannya
-    id: string;
-    // tambahkan properti lain yang mungkin ada di objek user Anda
-  };
-}
+// Untuk menyimpan pesanan di memori (sebagai pengganti database)
+const orders: any[] = [];
 
-export const createOrder = async (req: AuthenticatedRequest, res: Response) => {
-  // Pastikan req.user ada sebelum mengaksesnya
-  if (!req.user) {
-    return res.status(401).json({ message: 'Unauthorized: User not authenticated' });
-  }
-  // req.user didapat dari auth middleware
-  const orderData = { ...req.body, userId: req.user.id };
-  try {
-    const newOrder = await OrderService.createOrder(orderData);
+export const createOrder = (req: Request, res: Response) => {
+    const { buddyId, origin, destination } = req.body;
+
+    // Cari buddy berdasarkan ID
+    const buddy = availableBuddies.find(b => b.id === buddyId);
+
+    if (!buddy) {
+        return res.status(404).json({ message: 'Buddy tidak ditemukan' });
+    }
+
+    // Buat objek pesanan baru
+    const newOrder = {
+        id: `order-${Date.now()}`,
+        buddy: buddy, // Sertakan seluruh objek buddy
+        origin: origin,
+        destination: destination,
+        status: 'pending',
+        createdAt: new Date(),
+    };
+
+    // Simpan pesanan baru di memori
+    orders.push(newOrder);
+    console.log("Pesanan Baru Dibuat:", newOrder);
+
+    // Kembalikan data pesanan yang baru dibuat
     res.status(201).json(newOrder);
-  } catch (error) {
-    res.status(500).json({ message: 'Error creating order', error });
-  }
 };
 
-export const getUserOrders = async (req: AuthenticatedRequest, res: Response) => {
-  // Pastikan req.user ada sebelum mengaksesnya
-  if (!req.user) {
-    return res.status(401).json({ message: 'Unauthorized: User not authenticated' });
-  }
-  try {
-    const orders = await OrderService.getOrdersByUserId(req.user.id);
-    res.json(orders);
-  } catch (error) {
-    res.status(500).json({ message: 'Error fetching orders', error });
-  }
+export const getOrder = (req: Request, res: Response) => {
+    const { id } = req.params;
+    const order = orders.find(o => o.id === id);
+
+    if (order) {
+        res.status(200).json(order);
+    } else {
+        res.status(404).json({ message: 'Pesanan tidak ditemukan' });
+    }
 };

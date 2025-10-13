@@ -1,0 +1,34 @@
+
+import jwt, { JwtPayload } from 'jsonwebtoken';
+import User from '../models/User';
+import { Request, Response, NextFunction } from 'express';
+
+const protect = async (req: Request, res: Response, next: NextFunction) => {
+  let token;
+
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith('Bearer')
+  ) {
+    try {
+      token = req.headers.authorization.split(' ')[1];
+
+      const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
+
+      if (typeof decoded !== 'string' && decoded.id) {
+        req.user = await User.findById(decoded.id).select('-password');
+      }
+
+      next();
+    } catch (error) {
+      console.error(error);
+      res.status(401).json({ message: 'Not authorized, token failed' });
+    }
+  }
+
+  if (!token) {
+    res.status(401).json({ message: 'Not authorized, no token' });
+  }
+};
+
+export { protect };

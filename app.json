@@ -1,9 +1,4 @@
 {
-<<<<<<< HEAD
-  "name": "gohantarindonesia",
-  "displayName": "gohantarindonesia"
-}
-=======
   "expo": {
     "name": "gohantar-indonesia",
     "slug": "gohantar-indonesia",
@@ -57,4 +52,3 @@
     }
   }
 }
->>>>>>> b3a3d115cae51ce471f01cf6bc26f5e8698b3ad6
