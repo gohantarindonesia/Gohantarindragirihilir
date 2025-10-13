@@ -10,9 +10,12 @@
     "test": "jest"
   },
   "dependencies": {
+    "@react-native/new-app-screen": "0.82.0",
+    "expo": "^54.0.13",
+    "expo-status-bar": "^3.0.8",
+    "firebase": "^12.4.0",
     "react": "19.1.1",
     "react-native": "0.82.0",
-    "@react-native/new-app-screen": "0.82.0",
     "react-native-safe-area-context": "^5.5.2"
   },
   "devDependencies": {
