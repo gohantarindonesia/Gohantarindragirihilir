@@ -1,33 +1,42 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { useTheme } from '../../constants/theme'; // 1. Impor hook tema
 
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  style?: object;
-  textStyle?: object;
+  style?: ViewStyle; // Menggunakan tipe yang lebih spesifik
+  textStyle?: TextStyle;
 }
 
+/**
+ * Komponen Tombol yang sekarang terintegrasi dengan tema aplikasi.
+ * Warnanya akan otomatis berubah jika Anda mengubah nilai di theme.ts.
+ */
 const Button = ({ title, onPress, style, textStyle }: ButtonProps) => {
-  return (
-    <TouchableOpacity style={[styles.button, style]} onPress={onPress}>
-      <Text style={[styles.text, textStyle]}>{title}</Text>
-    </TouchableOpacity>
-  );
-};
+  // 2. Mengambil nilai warna dan tipografi dari tema
+  const { Colors, Typography } = useTheme();
 
-const styles = StyleSheet.create({
-  button: {
-    backgroundColor: '#4A90E2',
+  // 3. Mendefinisikan gaya secara dinamis menggunakan nilai dari tema
+  const buttonStyle: ViewStyle = {
+    backgroundColor: Colors.primary, // Menggunakan warna primer dari tema
     paddingVertical: 15,
     borderRadius: 8,
     alignItems: 'center',
-  },
-  text: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-});
+    justifyContent: 'center',
+    elevation: 2, // Menambah sedikit bayangan untuk tampilan Android
+  };
+
+  const buttonTextStyle: TextStyle = {
+    ...Typography.button, // Menggunakan gaya teks tombol dari tema
+    color: Colors.primaryForeground, // Menggunakan warna teks yang sesuai untuk primer
+  };
+
+  return (
+    <TouchableOpacity style={[buttonStyle, style]} onPress={onPress}>
+      <Text style={[buttonTextStyle, textStyle]}>{title}</Text>
+    </TouchableOpacity>
+  );
+};
 
 export default Button;

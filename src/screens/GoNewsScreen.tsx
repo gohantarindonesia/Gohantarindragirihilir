@@ -1,40 +1,43 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useMemo, useEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Button } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSelector, useDispatch } from 'react-redux';
 
 import { Colors } from '../constants/theme';
 import Watermark from '../components/Watermark';
-import ArticleCard from '../components/news/ArticleCard'; // <-- Path diperbarui
-import { Article } from '../types';                       // <-- Path diperbarui
-
-// --- DATA DUMMY ---
-const DUMMY_ARTICLES: Article[] = [
-  { id: '1', title: 'Diskon Besar GoFood: Pesta Makan Hemat Seharian!', source: 'GoFood Blog', date: '12 Jam lalu', imageUrl: 'https://d2p8e3mfszu1s5.cloudfront.net/images/news/gofood-promo.jpg', category: 'Promo' },
-  { id: '2', title: 'Jalanan Jakarta Kembali Macet di Hari Kerja Pertama', source: 'CNN Indonesia', date: '2 Jam lalu', imageUrl: 'https://d2p8e3mfszu1s5.cloudfront.net/images/news/jakarta-traffic.jpg', category: 'Berita' },
-  { id: '3', title: 'Film Terbaru "Ancika 1995" Tembus 1 Juta Penonton', source: 'Detik Hot', date: '1 Hari lalu', imageUrl: 'https://d2p8e3mfszu1s5.cloudfront.net/images/news/ancika-movie.jpg', category: 'Hiburan' },
-  { id: '4', title: 'Tips Tampil Stylish dengan Budget Terbatas ala Gojek', source: 'Gojek Lifestyle', date: '3 Hari lalu', imageUrl: 'https://d2p8e3mfszu1s5.cloudfront.net/images/news/fashion-tips.jpg', category: 'Gaya Hidup' },
-  { id: '5', title: 'Cashback 50% untuk Perjalanan GoRide ke Kantor', source: 'GoPay Promo', date: 'Baru saja', imageUrl: 'https://d2p8e3mfszu1s5.cloudfront.net/images/news/goride-promo.jpg', category: 'Promo' },
-  { id: '6', title: 'Pemerintah Umumkan Aturan Baru Ganjil Genap', source: 'Kompas.com', date: '5 Jam lalu', imageUrl: 'https://d2p8e3mfszu1s5.cloudfront.net/images/news/ganjil-genap.jpg', category: 'Berita' },
-  { id: '7', title: 'Rekomendasi Kafe 'Work From Anywhere' di Jakarta Selatan', source: 'Gojek Guide', date: 'Kemarin', imageUrl: 'https://d2p8e3mfszu1s5.cloudfront.net/images/news/wfc-cafe.jpg', category: 'Gaya Hidup' },
-];
+import ArticleCard from '../components/news/ArticleCard';
+import { Article } from '../types';
+import { RootState, AppDispatch } from '../store/store'; // <-- 1. Impor tipe untuk Redux
+import { fetchNews } from '../store/newsSlice';       // <-- 2. Impor action thunk
 
 const CATEGORIES = ['Semua', 'Berita', 'Promo', 'Hiburan', 'Gaya Hidup'];
 
 // --- Layar Utama ---
 const GoNewsScreen = () => {
   const [selectedCategory, setSelectedCategory] = useState('Semua');
+  const dispatch = useDispatch<AppDispatch>();
 
+  // 3. Mengambil data dari Redux store
+  const { articles, status, error } = useSelector((state: RootState) => state.news);
+
+  // 4. Mengambil data saat komponen pertama kali dimuat
+  useEffect(() => {
+    // Hanya mengambil data jika statusnya masih 'idle' untuk menghindari pengambilan berulang
+    if (status === 'idle') {
+      dispatch(fetchNews());
+    }
+  }, [dispatch, status]);
+
+  // 5. Memoization untuk memfilter artikel berdasarkan kategori yang dipilih
   const filteredArticles = useMemo(() => {
     if (selectedCategory === 'Semua') {
-      return DUMMY_ARTICLES;
+      return articles;
     }
-    return DUMMY_ARTICLES.filter(article => article.category === selectedCategory);
-  }, [selectedCategory]);
+    return articles.filter(article => article.category === selectedCategory);
+  }, [selectedCategory, articles]); // Bergantung pada artikel dari Redux
 
   const handleArticlePress = (article: Article) => {
     Alert.alert('Buka Artikel', `Membuka: "${article.title}"`);
-    // Di aplikasi nyata, ini akan menavigasi ke layar detail artikel
-    // atau membuka WebView
   };
 
   const renderCategoryTab = (category: string) => (
@@ -49,21 +52,23 @@ const GoNewsScreen = () => {
     </TouchableOpacity>
   );
 
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>GoNews</Text>
-      </View>
+  // 6. Fungsi untuk merender konten utama berdasarkan status
+  const renderContent = () => {
+    if (status === 'loading') {
+      return <ActivityIndicator size="large" color={Colors.primary} style={styles.centered} />;
+    }
 
-      {/* Tab Kategori */}
-      <View style={styles.tabContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabScroll}>
-          {CATEGORIES.map(renderCategoryTab)}
-        </ScrollView>
-      </View>
+    if (status === 'failed') {
+      return (
+        <View style={styles.centered}>
+          <Text style={styles.errorText}>Gagal memuat berita.</Text>
+          <Text style={styles.errorSubText}>{error}</Text>
+          <Button title="Coba Lagi" onPress={() => dispatch(fetchNews())} color={Colors.primary} />
+        </View>
+      );
+    }
 
-      {/* Daftar Artikel */}
+    return (
       <FlatList
         data={filteredArticles}
         renderItem={({ item }) => <ArticleCard article={item} onPress={handleArticlePress} />}
@@ -72,6 +77,23 @@ const GoNewsScreen = () => {
         ListEmptyComponent={<Text style={styles.emptyText}>Tidak ada artikel dalam kategori ini.</Text>}
         ListFooterComponent={<Watermark />}
       />
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>GoNews</Text>
+      </View>
+
+      <View style={styles.tabContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabScroll}>
+          {CATEGORIES.map(renderCategoryTab)}
+        </ScrollView>
+      </View>
+
+      {/* Merender konten (list, loading, atau error) */}
+      {renderContent()}
     </SafeAreaView>
   );
 };
@@ -88,6 +110,9 @@ const styles = StyleSheet.create({
   tabTextActive: { color: '#fff' },
   listContainer: { paddingTop: 8, paddingBottom: 16 },
   emptyText: { textAlign: 'center', marginTop: 48, color: Colors.mutedForeground, fontSize: 16 },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
+  errorText: { fontSize: 18, color: Colors.destructive, fontWeight: 'bold', marginBottom: 8 },
+  errorSubText: { fontSize: 14, color: Colors.mutedForeground, textAlign: 'center', marginBottom: 20 },
 });
 
 export default GoNewsScreen;

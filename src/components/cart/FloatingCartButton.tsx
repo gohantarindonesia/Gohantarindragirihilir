@@ -1,32 +1,40 @@
+
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useSelector } from 'react-redux';
-import { RootState } from '../../store/store';
-import { Ionicons } from '@expo/vector-icons';
+import { useCartStore } from '../../store/cartStore';
 import { useNavigation } from '@react-navigation/native';
+import { useFoodNavigation } from '../../navigation/FoodStack';
+import { useTheme } from '../../constants/theme';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { ShoppingBag } from 'lucide-react-native';
 
 const FloatingCartButton = () => {
-  const navigation = useNavigation();
-  // Sesuaikan pemilih ini berdasarkan struktur state cartSlice Anda
-  const { totalQuantity, totalAmount } = useSelector((state: RootState) => state.cart);
+  const navigation = useFoodNavigation();
+  const { Colors } = useTheme();
+  const totalItems = useCartStore((state) => state.totalItems());
+  const totalPrice = useCartStore((state) => state.totalPrice());
 
-  if (totalQuantity === 0) {
-    return null; // Jangan tampilkan tombol jika keranjang kosong
+  if (totalItems === 0) {
+    return null;
   }
 
   const handlePress = () => {
-    // Arahkan ke layar Keranjang Belanja Anda
-    // navigation.navigate('Cart'); 
-    console.log('Mengarahkan ke Keranjang');
+    navigation.navigate('Cart');
   };
 
   return (
-    <TouchableOpacity style={styles.container} onPress={handlePress}>
-      <View style={styles.quantityBadge}>
-        <Text style={styles.quantityText}>{totalQuantity}</Text>
-      </View>
-      <Text style={styles.buttonText}>Lihat Keranjang</Text>
-      <Text style={styles.priceText}>Rp {totalAmount.toLocaleString('id-ID')}</Text>
+    <TouchableOpacity 
+      style={[styles.container, { backgroundColor: Colors.primary }]} 
+      onPress={handlePress}
+    >
+        <View style={styles.iconContainer}>
+            <ShoppingBag size={24} color={Colors.primary} />
+            <View style={[styles.quantityBadge, { backgroundColor: Colors.card }]}>
+                <Text style={[styles.quantityText, { color: Colors.primary }]}>{totalItems}</Text>
+            </View>
+        </View>
+      <Text style={[styles.buttonText, { color: Colors.primaryForeground }]}>Lihat Keranjang</Text>
+      <Text style={[styles.priceText, { color: Colors.primaryForeground }]}>{formatCurrency(totalPrice)}</Text>
     </TouchableOpacity>
   );
 };
@@ -37,7 +45,6 @@ const styles = StyleSheet.create({
     bottom: 20,
     left: 20,
     right: 20,
-    backgroundColor: '#4A90E2',
     flexDirection: 'row',
     alignItems: 'center',
     padding: 15,
@@ -48,27 +55,37 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 4,
   },
+  iconContainer: {
+      backgroundColor: 'white',
+      borderRadius: 20,
+      width: 40,
+      height: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: 12,
+  },
   quantityBadge: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    minWidth: 24,
-    height: 24,
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
+    borderWidth: 1,
+    borderColor: 'white',
   },
   quantityText: {
-    color: '#4A90E2',
     fontWeight: 'bold',
+    fontSize: 12,
   },
   buttonText: {
     flex: 1,
-    color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
   },
   priceText: {
-    color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
   },

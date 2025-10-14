@@ -1,0 +1,41 @@
+# Nama alur kerja
+name: Continuous Integration for GoHantar Server
+
+# Pemicu: Jalankan alur kerja ini setiap kali ada push ke branch 'main'
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Install, Lint, and Migrate
+    # Lingkungan tempat job berjalan
+    runs-on: ubuntu-latest
+    
+    # Langkah-langkah yang akan dieksekusi
+    steps:
+      # 1. Checkout kode dari repositori
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # 2. Setup Node.js
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18' # Gunakan versi Node.js yang sesuai dengan proyek Anda
+
+      # 3. Install dependensi untuk server
+      # Menjalankan perintah dari dalam direktori gohantar-server
+      - name: Install server dependencies
+        working-directory: ./gohantar-server
+        run: npm install
+
+      # 4. Jalankan Prisma Migrate
+      # Menggunakan working-directory agar semua perintah prisma berjalan di konteks yang benar
+      - name: Run Prisma Migrate
+        working-directory: ./gohantar-server
+        run: npx prisma migrate deploy
+        env:
+          # Ambil DATABASE_URL dari GitHub Secrets. Anda harus mengatur ini di pengaturan repositori Anda.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

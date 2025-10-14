@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Colors } from '../constants/theme';
 import { Feather } from '@expo/vector-icons'; // Menggunakan Feather untuk ikon
+import { formatCurrency } from '../utils/formatCurrency';
 
 export interface Product {
   id: string;
@@ -22,7 +23,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart }) => {
       <Image source={{ uri: product.image }} style={styles.image} resizeMode="cover" />
       <View style={styles.infoContainer}>
         <Text style={styles.name} numberOfLines={2}>{product.name}</Text>
-        <Text style={styles.price}>Rp{product.price.toLocaleString('id-ID')}</Text>
+        <Text style={styles.price}>{formatCurrency(product.price)}</Text>
         <Text style={styles.unit}>{product.unit}</Text>
       </View>
       <TouchableOpacity style={styles.addButton} onPress={() => onAddToCart(product)}>

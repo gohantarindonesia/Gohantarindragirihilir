@@ -1,14 +1,24 @@
-import React from 'react';
-import { View, TextInput, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-const SearchBar = () => {
+import React from 'react';
+import { View, TextInput, StyleSheet, ViewStyle } from 'react-native';
+import { Search } from 'lucide-react-native';
+import { useTheme } from '../constants/theme';
+
+interface SearchBarProps {
+  placeholder?: string;
+  style?: ViewStyle;
+}
+
+const SearchBar = ({ placeholder = "Cari layanan, makanan, & tujuan", style }: SearchBarProps) => {
+  const { Colors } = useTheme();
+
   return (
-    <View style={styles.container}>
-      <Ionicons name="search" size={20} color="#888" style={styles.icon} />
+    <View style={[styles.container, { backgroundColor: Colors.card, borderColor: Colors.border }, style]}>
+      <Search size={22} color={Colors.mutedForeground} style={styles.icon} />
       <TextInput
-        placeholder="Cari layanan..."
-        style={styles.input}
+        placeholder={placeholder}
+        placeholderTextColor={Colors.mutedForeground}
+        style={[styles.input, { color: Colors.foreground }]}
       />
     </View>
   );
@@ -18,22 +28,19 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
-    borderRadius: 10,
-    margin: 20,
-    paddingHorizontal: 10,
-    elevation: 2, // Untuk bayangan Android
-    shadowColor: '#000', // Untuk bayangan iOS
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1.41,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 50,
+    borderWidth: 1,
+    marginVertical: 16,
+    marginHorizontal: 16,
   },
   icon: {
     marginRight: 10,
   },
   input: {
     flex: 1,
-    height: 40,
+    fontSize: 16,
   },
 });
 

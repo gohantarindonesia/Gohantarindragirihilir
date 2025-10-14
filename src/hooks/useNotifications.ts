@@ -74,7 +74,7 @@ export const useNotifications = () => {
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
       console.log('Notifikasi diterima:', notification.request.content);
       // Simpan notifikasi ke Redux agar muncul di NotificationsScreen
-      dispatch(addNotification(notification.request.content)); 
+      // dispatch(addNotification(notification.request.content)); // <--- DINONAKTIFKAN SEMENTARA UNTUK DIAGNOSIS ANR
     });
 
     // Listener #2: Berjalan saat pengguna MENGETUK atau berinteraksi dengan notifikasi

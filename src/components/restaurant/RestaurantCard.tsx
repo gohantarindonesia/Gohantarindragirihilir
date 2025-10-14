@@ -1,7 +1,9 @@
+
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Restaurant } from '../../store/restaurantSlice'; // Impor tipe Restaurant
+import { View, Text, StyleSheet, Image, TouchableOpacity, ViewStyle, TextStyle } from 'react-native';
+import { Star, Clock } from 'lucide-react-native'; // Menggunakan ikon dari Lucide
+import { Restaurant } from '../../types';
+import { useTheme } from '../../constants/theme';
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -9,17 +11,45 @@ interface RestaurantCardProps {
 }
 
 const RestaurantCard = ({ restaurant, onPress }: RestaurantCardProps) => {
-  const { name, imageUrl, rating, deliveryTime } = restaurant;
+  const { Colors, Typography } = useTheme();
+  const { name, image_url, rating, delivery_time, distance } = restaurant;
+
+  const cardStyle: ViewStyle = {
+    backgroundColor: Colors.card, 
+    borderRadius: 16,
+    marginBottom: 20,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+  };
+
+  const nameStyle: TextStyle = {
+    ...Typography.h3,
+    color: Colors.foreground,
+    marginBottom: 8,
+  };
+
+  const detailText: TextStyle = {
+    ...Typography.body,
+    color: Colors.mutedForeground,
+    marginLeft: 4,
+    marginRight: 12,
+  };
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress}>
-      <Image source={{ uri: imageUrl }} style={styles.image} />
+    <TouchableOpacity style={cardStyle} onPress={onPress} activeOpacity={0.8}>
+      <Image source={{ uri: image_url }} style={styles.image} />
       <View style={styles.infoContainer}>
-        <Text style={styles.name}>{name}</Text>
-        <View style={styles.detailsContainer}>
-          <Ionicons name="star" size={16} color="#FFD700" />
-          <Text style={styles.rating}>{rating.toFixed(1)}</Text>
-          <Text style={styles.deliveryTime}>{deliveryTime}</Text>
+        <Text style={nameStyle}>{name}</Text>
+        <View style={styles.detailsRow}>
+          <Star size={16} color={Colors.primary} fill={Colors.primary} />
+          <Text style={[detailText, { color: Colors.foreground, fontWeight: 'bold' }]}>{rating.toFixed(1)}</Text>
+          <Clock size={16} color={Colors.mutedForeground} />
+          <Text style={detailText}>{delivery_time}</Text>
+          <Text style={detailText}>{distance}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -27,17 +57,6 @@ const RestaurantCard = ({ restaurant, onPress }: RestaurantCardProps) => {
 };
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: 'white',
-    borderRadius: 8,
-    marginBottom: 15,
-    overflow: 'hidden',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
   image: {
     width: '100%',
     height: 140,
@@ -45,24 +64,9 @@ const styles = StyleSheet.create({
   infoContainer: {
     padding: 12,
   },
-  name: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  detailsContainer: {
+  detailsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  rating: {
-    marginLeft: 4,
-    marginRight: 10,
-    fontSize: 14,
-    color: '#333',
-  },
-  deliveryTime: {
-    fontSize: 14,
-    color: '#888',
   },
 });
 

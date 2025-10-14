@@ -1,55 +1,68 @@
+
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Bell } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Colors } from '../constants/theme';
+import { useTheme } from '../constants/theme';
 import HomeScreen from '../screens/HomeScreen';
+import GoFoodScreen from '../screens/GoFoodScreen'; // Import GoFoodScreen
 import RestaurantMenuScreen from '../screens/RestaurantMenuScreen';
 import CartScreen from '../screens/CartScreen';
 import OrderTrackingScreen from '../screens/OrderTrackingScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
-import ChatScreen from '../screens/ChatScreen'; // 1. Impor ChatScreen
+import ChatScreen from '../screens/ChatScreen';
 
 export type FoodStackParamList = {
   Home: undefined;
+  GoFood: undefined; // Add GoFood screen
   RestaurantMenu: { restaurantId: string };
   Cart: undefined;
   OrderTracking: { orderId: string };
   Notifications: undefined;
-  Chat: { orderId: string }; // 2. Tambahkan rute Chat
+  Chat: { orderId: string };
 };
 
 const Stack = createNativeStackNavigator<FoodStackParamList>();
 
-// Hook untuk mendapatkan tipe navigasi yang benar
 type FoodNavigationProp = NativeStackNavigationProp<FoodStackParamList>;
 export const useFoodNavigation = () => useNavigation<FoodNavigationProp>();
 
-// Komponen Ikon Notifikasi untuk Header
 const NotificationIcon = () => {
   const navigation = useFoodNavigation();
+  const { Colors } = useTheme();
   return (
     <TouchableOpacity 
       onPress={() => navigation.navigate('Notifications')} 
-      style={{ marginRight: 10 }}
+      style={{ marginRight: 15 }}
     >
-      <Ionicons name="notifications-outline" size={24} color={Colors.foreground} />
+      <Bell size={24} color={Colors.foreground} />
     </TouchableOpacity>
   );
 };
 
 const FoodStack = () => {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        headerTitleStyle: { fontWeight: 'bold' },
+      }}
+    >
       <Stack.Screen 
         name="Home" 
         component={HomeScreen} 
         options={{
+          headerShown: false, // Hide header for the main home screen
+        }}
+      />
+      <Stack.Screen 
+        name="GoFood" 
+        component={GoFoodScreen} 
+        options={{
           title: 'GoFood',
-          headerRight: () => <NotificationIcon />,
+          headerRight: () => <NotificationIcon />
         }}
       />
       <Stack.Screen name="RestaurantMenu" component={RestaurantMenuScreen} />
@@ -60,7 +73,6 @@ const FoodStack = () => {
         component={NotificationsScreen} 
         options={{ title: 'Notifikasi' }} 
       />
-       {/* 3. Tambahkan Layar Chat ke Stack */}
       <Stack.Screen 
         name="Chat" 
         component={ChatScreen} 

@@ -1,76 +1,61 @@
-
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { auth } from '../config/firebase'; // Konfigurasi Firebase
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import apiClient from '../api'; // Path yang benar ke apiClient
 
-// Thunk untuk proses sign-in asinkron
-export const signIn = createAsyncThunk(
-  'auth/signIn',
-  async ({ email, password }: { email: string; password: string }, { rejectWithValue }) => {
+interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+interface AuthState {
+  user: User | null;
+  token: string | null;
+  isLoading: boolean;
+  error: string | null;
+}
+
+const initialState: AuthState = { user: null, token: null, isLoading: false, error: null };
+
+// Async thunk untuk login
+export const loginUser = createAsyncThunk(
+  'auth/loginUser',
+  async (credentials: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-      // Ekstrak dan kembalikan hanya data yang dapat diserialisasi
-      return { uid: user.uid, email: user.email };
+      const response = await apiClient.post('/auth/login', credentials);
+      return response.data; // Server diharapkan mengembalikan { user, token }
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.response?.data?.message || 'Login failed');
     }
   }
 );
-
-// Thunk untuk proses sign-out
-export const signOutUser = createAsyncThunk(
-    'auth/signOut',
-    async (_, { rejectWithValue }) => {
-        try {
-            await signOut(auth);
-            return;
-        } catch (error: any) {
-            return rejectWithValue(error.message);
-        }
-    }
-)
-
-interface AuthState {
-  user: { uid: string; email: string | null } | null;
-  isLoading: boolean;
-  error: string | null | undefined;
-}
-
-const initialState: AuthState = {
-  user: null,
-  isLoading: false,
-  error: null,
-};
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    setUser: (state, action: PayloadAction<{ uid: string; email: string | null } | null>) => {
-      state.user = action.payload;
+    logout: (state) => {
+      state.user = null;
+      state.token = null;
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(signIn.pending, (state) => {
+      .addCase(loginUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(signIn.fulfilled, (state, action: PayloadAction<{ uid: string; email: string | null }>) => {
+      .addCase(loginUser.fulfilled, (state, action: PayloadAction<{ user: User; token: string }>) => {
         state.isLoading = false;
-        state.user = action.payload;
+        state.user = action.payload.user;
+        state.token = action.payload.token;
       })
-      .addCase(signIn.rejected, (state, action) => {
+      .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
-      })
-      .addCase(signOutUser.fulfilled, (state) => {
-          state.user = null;
       });
   },
 });
 
-export const { setUser } = authSlice.actions;
-
+export const { logout } = authSlice.actions;
 export default authSlice.reducer;
