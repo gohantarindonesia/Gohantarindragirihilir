@@ -6,7 +6,7 @@
   ];
 
   # Scripts to run when the environment starts
-  enterShell = ''
+  shellHook = ''
     echo "--- Minimal Environment Loaded ---"
     echo "Environment has been stabilized. Node.js and Yarn are available."
     echo "Node version: $(node --version)"
